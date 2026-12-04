@@ -8,3 +8,4 @@ urllib3==2.2.2
 soupsieve==2.5
 sqlalchemy>=2.0
 psycopg[binary]
+gspread>=6.0.0

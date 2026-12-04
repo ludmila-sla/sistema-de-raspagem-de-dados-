@@ -1,11 +1,8 @@
 import hashlib
 from datetime import date, datetime
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from .planilha import anexar_anuncios
 
-from .connection import engine
-from .models import Anuncio
 
 
 def gerar_hash_conteudo(anuncio):
@@ -50,34 +47,29 @@ def converter_data(valor):
 def salvar_anuncios(lista, site, data_busca=None):
     data_lote = converter_data(data_busca) or datetime.now().date()
 
-    with Session(engine) as session:
-        for anuncio in lista:
-            area = anuncio.get("area")
-            preco = anuncio.get("preco_total")
-            preco_m2 = preco / area if area is not None and preco is not None and area > 0 else None
+    registros = []
+    for anuncio in lista:
+        area = anuncio.get("area")
+        preco = anuncio.get("preco_total")
+        preco_m2 = preco / area if area is not None and preco is not None and area > 0 else None
 
-            registro = Anuncio(
-                id_anuncio=anuncio.get("id_anuncio"),
-                data_busca=data_lote,
-                data_publicacao=converter_data(anuncio.get("data_publicacao")),
-                titulo=anuncio.get("titulo"),
-                texto_anuncio=anuncio.get("texto_anuncio"),
-                url=anuncio.get("url"),
-                endereco=anuncio.get("localizacao"),
-                area=area,
-                preco_total=preco,
-                preco_m2=preco_m2,
-                tipo_imovel=detectar_tipo_imovel(anuncio.get("titulo")),
-                site=site,
-                cidade=anuncio.get("municipio"),
-                cidade_busca=anuncio.get("municipio"),
-                hash_conteudo=gerar_hash_conteudo(anuncio)
-            )
+        registros.append({
+            "id_anuncio": anuncio.get("id_anuncio"),
+            "data_busca": data_lote,
+            "data_publicacao": converter_data(anuncio.get("data_publicacao")),
+            "titulo": anuncio.get("titulo"),
+            "texto_anuncio": anuncio.get("texto_anuncio"),
+            "url": anuncio.get("url"),
+            "endereco": anuncio.get("localizacao"),
+            "area": area,
+            "preco_total": preco,
+            "preco_m2": preco_m2,
+            "tipo_imovel": detectar_tipo_imovel(anuncio.get("titulo")),
+            "site": site,
+            "cidade": anuncio.get("municipio"),
+            "cidade_busca": anuncio.get("municipio"),
+            "hash_conteudo": gerar_hash_conteudo(anuncio),
+        })
 
-            ja_existe = session.scalar(select(Anuncio).where(Anuncio.id_anuncio == registro.id_anuncio))
-            if ja_existe:
-                continue
-
-            session.add(registro)
-
-        session.commit()
+    novos = anexar_anuncios(registros)
+    print(f"[+] {site}: {novos} anúncios novos adicionados à planilha.")
